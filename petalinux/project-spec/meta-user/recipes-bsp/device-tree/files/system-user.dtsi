@@ -29,11 +29,33 @@
 };
 
 
-/*-------------------- SD1 sd2.0 ----------------*/
-&sdhci1 {
-    // 3.3V
-    disable-wp;
-    no-1-8-v;
+/*-------------------- SD1: not available ----------------*/
+/* UART0 (user RS232) and its transceiver signals use the former SD1 pins,
+ * MIO46..51, so there is no SD card support. */
+
+
+/*-------------------- User RS232 (MAX3226E on UART0, /dev/ttyPS1) ----------------*/
+/* The debug console is UART1: serial0 / ttyPS0 / MIO32..33. It must stay
+ * there; UART0 is the customer-facing port.
+ *
+ * Production TM1 and TM2 boards have the transceiver. The reference design
+ * does not: there these pins go to other devices, so ttyPS1 and these line
+ * names mean nothing and ttyPS1 must not be used.
+ *
+ * Names only, so userspace can find these with gpiofind. FORCEON and
+ * FORCEOFFn are pulled up on the board (transceiver always on); they are left
+ * as inputs on purpose, so nothing needs to drive them. */
+&gpio {
+    gpio-line-names =
+        "", "", "", "", "", "", "", "", "", "",     /* MIO 0..9 */
+        "", "", "", "", "", "", "", "", "", "",     /* MIO 10..19 */
+        "", "", "", "", "", "", "", "", "", "",     /* MIO 20..29 */
+        "", "", "", "", "", "", "", "", "", "",     /* MIO 30..39 */
+        "", "", "", "", "", "",                     /* MIO 40..45 */
+        "RS232_FORCEOFFn",                          /* MIO46, to transceiver */
+        "RS232_FORCEON",                            /* MIO47, to transceiver */
+        "RS232_INVALIDn",                           /* MIO48, low = no valid level on RX */
+        "RS232_READY";                              /* MIO49, high = charge pump up */
 };
 
 
