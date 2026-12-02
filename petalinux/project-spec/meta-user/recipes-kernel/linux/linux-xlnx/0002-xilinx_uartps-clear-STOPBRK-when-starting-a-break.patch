@@ -1,0 +1,37 @@
+From c86474657381ac415ba392ff65b27cea8dbf4ebb Mon Sep 17 00:00:00 2001
+From: Mike Goins <hammer@ballpeensoftware.com>
+Date: Wed, 2 Dec 2026 17:23:21 +0000
+Subject: [PATCH] tty: xilinx_uartps: clear STOPBRK when starting a break
+
+cdns_uart_break_ctl() sets STARTBRK on top of the current CR value. The
+controller ignores STARTBRK while STOPBRK is set, and STOPBRK is set from
+reset and after every break, so tcsendbreak() never sent a break. Seen on
+ZynqMP UART0: CR reads 0x114 with the port open; writing STARTBRK with
+STOPBRK cleared sends a break that a TX-RX loopback receives (brk counted).
+
+Needed by S38rs232reset's loopback check on the user RS232 port.
+---
+ drivers/tty/serial/xilinx_uartps.c | 6 +++++-
+ 1 file changed, 5 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/tty/serial/xilinx_uartps.c b/drivers/tty/serial/xilinx_uartps.c
+index a519c6c..f80c8a1 100644
+--- a/drivers/tty/serial/xilinx_uartps.c
++++ b/drivers/tty/serial/xilinx_uartps.c
+@@ -794,8 +794,12 @@ static void cdns_uart_break_ctl(struct uart_port *port, int ctl)
+ 
+ 	status = readl(port->membase + CDNS_UART_CR);
+ 
++	/*
++	 * STARTBRK is ignored while STOPBRK is set, and STOPBRK is set from reset
++	 * and stays set after every break, so clear it or no break is ever sent.
++	 */
+ 	if (ctl == -1)
+-		writel(CDNS_UART_CR_STARTBRK | status,
++		writel(CDNS_UART_CR_STARTBRK | (status & ~CDNS_UART_CR_STOPBRK),
+ 				port->membase + CDNS_UART_CR);
+ 	else {
+ 		if ((status & CDNS_UART_CR_STOPBRK) == 0)
+-- 
+2.44.1
+
